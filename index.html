@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CÓDICE NECRÓTICO: A JORNADA COMPLETA</title>
+  
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Courier+Prime:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* --- VARIÁVEIS E TEMA --- */
+    :root {
+      --bg: #050505;
+      --panel-bg: #080a0c;
+      --text-main: #a0c0d0;
+      --accent: #00ff9d; /* Verde Matrix/Cyber */
+      --danger: #ff0055;
+      --gold: #ffd700;
+      --purple: #bd00ff;
+      --font-mono: 'Courier Prime', monospace;
+      --font-serif: 'Cinzel', serif;
+      --font-ui: 'Inter', sans-serif;
+      --border: 1px solid rgba(0, 255, 157, 0.2);
+      
+      --font-size-base: 16px;
+      --line-height: 1.6;
+    }
+
+    /* Modo Alto Contraste */
+    body.hc {
+      --bg: #ffffff;
+      --panel-bg: #eeeeee;
+      --text-main: #000000;
+      --accent: #0000aa;
+      --danger: #aa0000;
+      --purple: #5500aa;
+      --border: 2px solid #000;
+    }
+
+    /* Reset Básico */
+    * { box-sizing: border-box; outline: none; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text-main); font-family: var(--font-ui); overflow: hidden; transition: background 0.3s; }
+
+    /* --- LAYOUT --- */
+    .app-container { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
+
+    /* SIDEBAR (Esquerda) */
+    .sidebar {
+      background: var(--panel-bg);
+      border-right: var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+      position: relative;
+      z-index: 20;
+      box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+    }
+    .game-title {
+      font-family: var(--font-serif);
+      color: var(--accent);
+      font-size: 1.4rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(0, 255, 157, 0.3);
+      border-bottom: var(--border);
+      padding-bottom: 15px;
+      animation: glitchText 3s infinite;
+    }
+
+    /* Log de Memória */
+    .memory-label { font-size:0.75rem; color: var(--text-main); opacity: 0.7; margin-bottom:5px; text-transform: uppercase; letter-spacing: 1px;}
+    .memory-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 5px;}
+    
+    /* Scrollbar customizada */
+    .memory-log::-webkit-scrollbar { width: 4px; }
+    .memory-log::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+    
+    .log-item {
+      font-size: 0.8rem;
+      padding: 8px 10px;
+      border-left: 2px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.02);
+      color: rgba(255,255,255,0.5);
+      font-family: var(--font-mono);
+      transition: all 0.3s;
+    }
+    .log-item.active { 
+      opacity: 1; 
+      background: rgba(0, 255, 157, 0.05); 
+      color: var(--accent);
+      font-weight: bold; 
+      border-left: 4px solid var(--accent); 
+      box-shadow: 0 0 10px rgba(0,255,157,0.05);
+    }
+    
+    /* Status do Jogador */
+    .player-stats {
+      background: rgba(0,0,0,0.4);
+      padding: 15px;
+      border: var(--border);
+      border-radius: 4px;
+    }
+    .stat-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-family: var(--font-mono); font-size: 0.9rem; }
+    .bar-container { width: 100%; height: 6px; background: #222; margin-top: 2px; border-radius: 3px; overflow: hidden;}
+    .bar-fill { height: 100%; background: var(--accent); width: 100%; transition: width 0.5s ease, background-color 0.5s; }
+    .bar-fill.danger { background: var(--danger); animation: pulseRed 1s infinite; }
+
+    /* Menu de Acessibilidade */
+    .a11y-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: auto; pt-2; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;}
+    .btn-a11y {
+      background: transparent; border: 1px solid rgba(255,255,255,0.2); color: var(--text-main);
+      padding: 8px 5px; font-size: 0.7rem; cursor: pointer; opacity: 0.7; transition: 0.2s;
+      font-family: var(--font-ui);
+    }
+    .btn-a11y:hover, .btn-a11y.active { opacity: 1; background: rgba(255,255,255,0.1); border-color: var(--accent); }
+
+    /* --- ÁREA PRINCIPAL (STAGE) --- */
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 40px;
+      overflow-y: auto;
+      background: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);
+    }
+
+    /* Efeito CRT (Scanlines) */
+    .stage::before {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      background-size: 100% 2px, 3px 100%;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0.4;
+    }
+
+    .content-wrapper {
+      max-width: 1000px;
+      margin: 0 auto;
+      width: 100%;
+      z-index: 11;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 40px;
+      align-items: start;
+      animation: fadeIn 1s ease;
+    }
+
+    /* Texto e Narrativa */
+    .narrative-box {
+      font-size: var(--font-size-base);
+      line-height: var(--line-height);
+    }
+    .chapter-title {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+      border-bottom: 1px dashed var(--accent);
+      padding-bottom: 10px;
+      display: inline-block;
+      text-shadow: 0 0 5px var(--accent);
+    }
+    .story-text p { margin-bottom: 18px; text-align: justify; text-justify: inter-word;}
+    .story-text.dyslexic { font-family: 'OpenDyslexic', 'Comic Sans MS', sans-serif !important; line-height: 2; word-spacing: 5px; }
+
+    /* Imagem Dinâmica */
+    .visual-frame {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #000;
+      border: var(--border);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 20px rgba(0,255,157,0.1);
+    }
+    .scene-img { 
+      width: 100%; height: 100%; object-fit: cover; 
+      opacity: 0; transition: opacity 1.5s ease; 
+      filter: grayscale(30%) contrast(1.1) brightness(0.9);
+    }
+    .scene-img.loaded { opacity: 1; }
+    .visual-loader {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      color: var(--accent); font-family: var(--font-mono); font-size: 0.8rem;
+      animation: blink 1s infinite;
+    }
+
+    /* Escolhas */
+    .choices-area {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 15px;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-choice {
+      background: rgba(0, 255, 157, 0.05);
+      border: 1px solid rgba(0, 255, 157, 0.3);
+      color: var(--accent);
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .btn-choice:hover:not(:disabled) {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 0 20px var(--accent);
+      transform: translateY(-2px);
+    }
+    .btn-choice:disabled {
+      border-color: #444; color: #555; cursor: not-allowed; background: rgba(0,0,0,0.2);
+    }
+    .choice-cost { font-size: 0.75rem; color: var(--danger); font-weight: bold; }
+    .choice-req { font-size: 0.75rem; color: var(--gold); font-weight: bold; }
+
+    /* Feedback Messages */
+    .feedback {
+      color: var(--gold);
+      font-style: italic;
+      margin-top: 15px;
+      font-size: 0.9rem;
+      height: 20px;
+      animation: blink 2s infinite;
+      font-family: var(--font-mono);
+    }
+
+    /* Animações e Mobile */
+    @keyframes blink { 0%{opacity:1} 50%{opacity:0.4} 100%{opacity:1} }
+    @keyframes pulseRed { 0%{background: #ff0055} 50%{background: #aa0033} 100%{background: #ff0055} }
+    @keyframes fadeIn { from{opacity:0; transform:translateY(20px)} to{opacity:1; transform:translateY(0)} }
+    @keyframes glitchText { 0%{transform: skew(0deg)} 20%{transform: skew(-2deg)} 21%{transform: skew(2deg)} 22%{transform: skew(0deg)} 100%{transform: skew(0deg)} }
+
+    .mobile-menu-btn { display: none; }
+    
+    @media (max-width: 900px) {
+      .app-container { grid-template-columns: 1fr; }
+      .sidebar { 
+        display: none; position: fixed; top: 0; left: 0; width: 85%; height: 100vh; 
+        border-right: 2px solid var(--accent); background: #000;
+      }
+      .sidebar.open { display: flex; }
+      .content-wrapper { grid-template-columns: 1fr; gap: 20px;}
+      .visual-frame { height: 250px; aspect-ratio: auto; order: -1; } /* Imagem em cima no mobile */
+      
+      .mobile-menu-btn { 
+        display: block; position: fixed; top: 15px; right: 15px; z-index: 100; 
+        background: #000; color: var(--accent); border: 1px solid var(--accent); 
+        padding: 8px 12px; font-family: var(--font-mono); font-weight: bold;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <button class="mobile-menu-btn" onclick="toggleSidebar()">STATUS / MENU</button>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="game-title">CÓDICE<br>NECRÓTICO</div>
+    
+    <div class="memory-label">Log de Memória (Histórico)</div>
+    <div class="memory-log" id="memoryLog" role="list">
+      </div>
+
+    <div class="player-stats">
+      <div class="stat-row">
+        <span>INTEGRIDADE (HP)</span>
+        <span id="hpVal">100%</span>
+      </div>
+      <div class="bar-container"><div class="bar-fill" id="hpBar"></div></div>
+      
+      <div class="stat-row" style="margin-top:15px; color: var(--gold)">
+        <span>INVENTÁRIO</span>
+      </div>
+      <div style="font-size:0.8rem; color: #aaa; line-height:1.4" id="inventoryList">
+        Nenhum dado coletado.
+      </div>
+    </div>
+
+    <div class="a11y-controls">
+      <button class="btn-a11y" onclick="toggleContrast()">Alto Contraste</button>
+      <button class="btn-a11y" onclick="toggleDyslexic()">Fonte Dislexia</button>
+      <button class="btn-a11y" onclick="changeSize(1)">A+</button>
+      <button class="btn-a11y" onclick="changeSize(-1)">A-</button>
+      <button class="btn-a11y" onclick="toggleTTS()" id="ttsBtn">Voz (TTS): OFF</button>
+    </div>
+    <div style="margin-top:5px; font-size:0.65rem; color:#555; text-align:center">V.3.0 FINAL</div>
+  </aside>
+
+  <main class="stage" id="stage" aria-live="polite">
+    <div class="content-wrapper">
+      
+      <div class="narrative-box">
+        <div class="chapter-title" id="chapterTitle">CARREGANDO SISTEMA...</div>
+        <div class="story-text" id="storyText"></div>
+        <div id="feedbackMsg" class="feedback"></div>
+      </div>
+
+      <div class="visual-frame">
+        <div class="visual-loader">RENDERIZANDO ALUCINAÇÃO...</div>
+        <img src="" alt="Visualização da cena atual" class="scene-img" id="sceneImg">
+      </div>
+
+      <div class="choices-area" id="choicesArea"></div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app');
+</script>
+
+<script>
+/* ----------------------------------------------------------------
+   DADOS NARRATIVOS (6 FASES + FINAIS + SEGREDOS)
+   ---------------------------------------------------------------- */
+const STORY_NODES = {
+  // --- INÍCIO ---
+  'start': {
+    title: 'INIT — CONEXÃO',
+    text: [
+      'O cursor pisca na tela preta. Um arquivo sem extensão chamado "codice" apareceu na sua área de trabalho.',
+      'O som da ventoinha do seu PC aumenta, parecendo uma respiração pesada. Uma caixa de diálogo se abre sozinha:',
+      '"A morte é apenas uma falha de segmentação. Deseja depurar a realidade?"'
+    ],
+    imgPrompt: 'cyberpunk computer screen glitch dark room matrix code',
+    choices: [
+      { label: 'EXECUTAR ARQUIVO (Iniciar)', target: 'fase1_entrada', cost: 0 },
+      { label: 'TENTAR DELETAR O ARQUIVO', target: 'gameover_recusa', cost: 10 }
+    ]
+  },
+  
+  'gameover_recusa': {
+    title: 'ERRO FATAL',
+    text: [
+      'Você tenta arrastar o arquivo para a lixeira. O mouse queima sua mão.',
+      'Uma risada estática explode nas caixas de som. "Ninguém recusa o chamado."',
+      'Seu sistema neural foi formatado.'
+    ],
+    imgPrompt: 'red screen of death glitch horror skull',
+    type: 'death',
+    choices: [ { label: 'REINICIAR SISTEMA', target: 'start' } ]
+  },
+
+  // --- FASE I ---
+  'fase1_entrada': {
+    title: 'I: O CORREDOR DE DADOS',
+    text: [
+      'Você foi digitalizado. O cheiro de ozônio e cobre enche seus pulmões.',
+      'À sua frente, um corredor feito de neon quebrado e ossos virtuais.',
+      'O "Compilador de Almas" bloqueia o caminho. Uma figura alta, vestindo trapos de fibra ótica.'
+    ],
+    imgPrompt: 'neon hallway made of bones cyberpunk reaper hood',
+    choices: [
+      { label: 'CUMPRIMENTAR A FIGURA', target: 'fase1_conversa', cost: 0 },
+      { label: 'INVESTIGAR A PAREDE (Percepção)', target: 'fase1_analise', cost: 0 }
+    ]
+  },
+
+  'fase1_conversa': {
+    title: 'O PEDÁGIO',
+    text: [
+      '"Sua carne é irrelevante aqui", diz a entidade. A voz soa como vidro moído.',
+      '"Para passar, pague o pedágio. Um fragmento de sua humanidade."'
+    ],
+    imgPrompt: 'skeleton cyborg hand reaching out dark fog',
+    choices: [
+      { label: 'ENTREGAR UMA LEMBRANÇA (Dano)', target: 'fase2_biblioteca', cost: 20, effect: 'damage' },
+      { label: 'TENTAR MENTIR', target: 'fase1_mentira', cost: 0 }
+    ]
+  },
+
+  'fase1_analise': {
+    title: 'GLITCH ESTRUTURAL',
+    text: [
+      'Seus olhos, agora capazes de ver código, notam uma falha na parede.',
+      'Há um vazamento de dados brilhando em roxo pulsante.'
+    ],
+    imgPrompt: 'matrix code wall glowing green digital glitch hand',
+    choices: [
+      { label: 'ENTRAR PELA FALHA (Atalho)', target: 'fase2_secreta', cost: 0 },
+      { label: 'VOLTAR PARA O COMPILADOR', target: 'fase1_conversa', cost: 0 }
+    ]
+  },
+
+  'fase1_mentira': {
+    title: 'DADOS CORROMPIDOS',
+    text: [
+      'O Compilador percebe sua mentira. A foice dele corta seu código.',
+      'Você sangra pixels luminosos. A dor é gelada.'
+    ],
+    imgPrompt: 'red scythe attack motion blur cyber horror',
+    choices: [
+      { label: 'FUGIR SANGRANDO (-40% HP)', target: 'fase2_biblioteca', cost: 40, effect: 'damage' }
+    ]
+  },
+
+  // --- FASE II ---
+  'fase2_biblioteca': {
+    title: 'II: A BIBLIOTECA DE MORTOS',
+    text: [
+      'Você cai em um vasto salão silencioso. Milhares de livros flutuam, cada um contendo o chat log de alguém que já morreu.',
+      'Sussurros preenchem o ar. Alguns imploram para serem lidos.'
+    ],
+    imgPrompt: 'infinite dark library glowing books cyber gothic',
+    choices: [
+      { label: 'LER OS ARQUIVOS PROIBIDOS', target: 'fase2_investigacao', cost: 0 },
+      { label: 'SEGUIR PARA O ESGOTO DE DADOS', target: 'fase3_pantano', cost: 0 }
+    ]
+  },
+
+  'fase2_secreta': {
+    title: 'II-B: O BACKROOM',
+    text: [
+      'Você está nos bastidores. Cabos grossos como serpentes cobrem o chão.',
+      'Sobre uma mesa de servidor antigo, você encontra um dispositivo de defesa esquecido.'
+    ],
+    imgPrompt: 'server room dark creepy cables hanging blue light',
+    choices: [
+      { label: 'PEGAR O "FIREWALL PORTÁTIL"', target: 'fase3_pantano', cost: 0, item: 'Firewall' }
+    ]
+  },
+  
+  'fase2_investigacao': {
+    title: 'SABEDORIA PERIGOSA',
+    text: [
+      'Você absorve os segredos dos mortos. Sua mente se expande, curando suas feridas digitais, mas o sistema detecta sua presença.',
+      'O chão começa a dissolver em código binário líquido.'
+    ],
+    imgPrompt: 'glowing hologram text reading cyber interface face',
+    choices: [
+      { label: 'PULAR NO VAZIO (Cura HP)', target: 'fase3_pantano', cost: -25, effect: 'heal' }
+    ]
+  },
+
+  // --- FASE III ---
+  'fase3_pantano': {
+    title: 'III: O PÂNTANO DE GLITCH',
+    text: [
+      'Você aterrissa em um lodaçal digital. O chão é feito de texturas esticadas e polígonos errados.',
+      'Tudo aqui é distorcido. Arquivos deletados tentam agarrar suas pernas como zumbis de estática.',
+      'O ar é pesado e tóxico.'
+    ],
+    imgPrompt: 'glitch art landscape swamp sludge digital horror distorted polygons',
+    choices: [
+      { label: 'CAMINHAR COM CUIDADO (Lento)', target: 'fase3_lento', cost: 10 },
+      { label: 'CORRER PELO LODO (Risco Alto)', target: 'fase3_correr', cost: 0 }
+    ]
+  },
+
+  'fase3_lento': {
+    title: 'A TRAVESSIA LENTA',
+    text: [
+      'O lodo queima suas botas, drenando um pouco de energia, mas você evita as criaturas de erro.',
+      'Ao longe, você vê uma barreira de fogo vermelho.'
+    ],
+    imgPrompt: 'toxic green digital fog swamp cyber boots',
+    choices: [
+      { label: 'AVANÇAR PARA A BARREIRA', target: 'fase4_firewall', cost: 0 }
+    ]
+  },
+
+  'fase3_correr': {
+    title: 'A MORDIDA DO ERRO',
+    text: [
+      'Você tenta correr, mas tropeça. Um "Daemon" (demônio de processo) morde seu braço.',
+      'Você arranca a criatura e corre, perdendo muitos dados no processo.'
+    ],
+    imgPrompt: 'cyber monster biting arm digital blood glitch',
+    choices: [
+      { label: 'ESTANCAR O SANGRAMENTO', target: 'fase4_firewall', cost: 30 }
+    ]
+  },
+
+  // --- FASE IV ---
+  'fase4_firewall': {
+    title: 'IV: A MURALHA DE FOGO',
+    text: [
+      'O caminho é bloqueado por uma parede colossal de chamas binárias vermelhas.',
+      'É o Firewall de Segurança Máxima. Nada passa sem permissão... ou proteção.'
+    ],
+    imgPrompt: 'giant wall of red digital fire firewall security cyberpunk',
+    choices: [
+      { label: 'ATIVAR ITEM "FIREWALL PORTÁTIL"', target: 'fase4_seguro', itemReq: 'Firewall' },
+      { label: 'TENTAR ATRAVESSAR NA FORÇA', target: 'fase4_queimadura', cost: 0 }
+    ]
+  },
+
+  'fase4_seguro': {
+    title: 'CLOAKING ATIVADO',
+    text: [
+      'O dispositivo que você pegou no Backroom cria uma bolha azul ao seu redor.',
+      'Você caminha pelas chamas ileso, sentindo apenas um leve calor no rosto.'
+    ],
+    imgPrompt: 'blue energy shield protection walking through fire',
+    choices: [
+      { label: 'SEGUIR PARA O SERVIDOR', target: 'fase5_espelhos', cost: 0 }
+    ]
+  },
+
+  'fase4_queimadura': {
+    title: 'QUEIMADURA DE SISTEMA',
+    text: [
+      'Sem a chave de acesso, você precisa sacrificar sua própria pele.',
+      'As chamas consomem sua armadura e sua pele digital. A dor é excruciante.',
+      'Você passa, mas está fumegando.'
+    ],
+    imgPrompt: 'character burning digital fire screaming pain',
+    choices: [
+      { label: 'RASTEJAR PARA A PRÓXIMA SALA (-50% HP)', target: 'fase5_espelhos', cost: 50 }
+    ]
+  },
+
+  // --- FASE V ---
+  'fase5_espelhos': {
+    title: 'V: O SERVIDOR DOS ESPELHOS',
+    text: [
+      'Um silêncio absoluto. Você está em uma sala feita de espelhos negros infinitos.',
+      'Em cada reflexo, você vê uma versão diferente de si mesmo. Algumas felizes, outras monstruosas.',
+      'No centro, flutua um fragmento de código dourado: O VÍRUS MESTRE.'
+    ],
+    imgPrompt: 'room of infinite black mirrors reflections horror mystery',
+    choices: [
+      { label: 'QUEBRAR OS ESPELHOS E PEGAR O VÍRUS', target: 'fase5_pegar_arma', cost: 10, item: 'Vírus_Mestre' },
+      { label: 'IGNORAR OS REFLEXOS E SEGUIR', target: 'fase6_boss', cost: 0 }
+    ]
+  },
+
+  'fase5_pegar_arma': {
+    title: 'ARMA ADQUIRIDA',
+    text: [
+      'Ao tocar o código dourado, os espelhos gritam. Você absorve o Vírus Mestre.',
+      'Sua mão agora brilha com um poder capaz de reescrever a realidade.',
+      'Você está pronto para o final.'
+    ],
+    imgPrompt: 'glowing golden code in hand power energy',
+    choices: [
+      { label: 'ENTRAR NO NÚCLEO FINAL', target: 'fase6_boss', cost: 0 }
+    ]
+  },
+
+  // --- FASE VI (CHEFE) ---
+  'fase6_boss': {
+    title: 'VI: A TECELÃ',
+    text: [
+      'O núcleo do sistema. Uma aranha titânica feita de monitores CRT antigos e cabos desce do teto.',
+      'É a Tecelã. Ela vê tudo. Ela sabe que você é um invasor.',
+      '"Sua execução está agendada", ela sussurra em código binário.'
+    ],
+    imgPrompt: 'giant spider made of cables and monitors cyberpunk monster boss',
+    choices: [
+      { label: 'USAR "VÍRUS MESTRE" (Vitória Total)', target: 'final_hacker', itemReq: 'Vírus_Mestre' },
+      { label: 'LUTAR ATÉ A MORTE (Difícil)', target: 'final_luta', cost: 40, reqHP: 40 },
+      { label: 'ACEITAR A MORTE', target: 'gameover_boss', cost: 0 }
+    ]
+  },
+
+  // --- FINAIS ---
+  'gameover_boss': {
+    title: 'SISTEMA ENCERRADO',
+    text: [
+      'A Tecelã envolve você em seu casulo de dados. Sua consciência se apaga lentamente.',
+      'Você agora é apenas mais um arquivo no arquivo morto.'
+    ],
+    imgPrompt: 'game over skull cables wrapping screen',
+    type: 'death',
+    choices: [ { label: 'TENTAR NOVAMENTE', target: 'start' } ]
+  },
+
+  'final_luta': {
+    title: 'FINAL A: O SOBREVIVENTE',
+    text: [
+      'Com suas últimas forças, você arranca o processador da Tecelã.',
+      'O sistema colapsa. Você acorda no mundo real, suando e tremendo.',
+      'O jogo acabou, mas você nunca mais olhará para um computador da mesma forma.'
+    ],
+    imgPrompt: 'sunrise cyberpunk city view from window peace exhausted',
+    type: 'end',
+    choices: [ { label: 'REINICIAR JOGO', target: 'start' } ]
+  },
+
+  'final_hacker': {
+    title: 'FINAL B: A DIVINDADE DIGITAL',
+    text: [
+      'Você injeta o Vírus Mestre na Tecelã. Ela não morre; ela se ajoelha.',
+      'Você toma o controle. O código flui ao seu redor como água.',
+      'Por que voltar para a carne fraca? Você agora é o Deus da Máquina.',
+      'Bem-vindo à eternidade.'
+    ],
+    imgPrompt: 'person sitting on cyber throne glowing eyes power god',
+    type: 'end',
+    choices: [ { label: 'REINICIAR JOGO', target: 'start' } ]
+  }
+};
+
+/* ----------------------------------------------------------------
+   MOTOR DO JOGO (GAME ENGINE)
+   ---------------------------------------------------------------- */
+const STATE = {
+  currentNode: null,
+  hp: 100,
+  inventory: [],
+  history: [],
+  settings: { tts: false, fontSize: 16 }
+};
+
+// Cache de Elementos
+const els = {
+  title: document.getElementById('chapterTitle'),
+  text: document.getElementById('storyText'),
+  choices: document.getElementById('choicesArea'),
+  img: document.getElementById('sceneImg'),
+  hpVal: document.getElementById('hpVal'),
+  hpBar: document.getElementById('hpBar'),
+  invList: document.getElementById('inventoryList'),
+  log: document.getElementById('memoryLog'),
+  feedback: document.getElementById('feedbackMsg'),
+  ttsBtn: document.getElementById('ttsBtn')
+};
+
+// Inicialização
+function init() {
+  goTo('start');
+}
+
+// Função de Navegação
+function goTo(nodeId) {
+  const node = STORY_NODES[nodeId];
+  if (!node) return;
+
+  STATE.currentNode = nodeId;
+  
+  // Reset no Início
+  if(nodeId === 'start') {
+    STATE.hp = 100;
+    STATE.inventory = [];
+    STATE.history = [];
+    updateHUD();
+    renderLog();
+  }
+
+  // Atualizar Histórico e HUD
+  if (!STATE.history.includes(nodeId) && node.type !== 'death') {
+    STATE.history.push(nodeId);
+    addToLog(node.title);
+  }
+
+  renderNode(node);
+}
+
+// Renderização Visual e de Texto
+function renderNode(node) {
+  // 1. Texto
+  els.title.innerText = node.title;
+  els.text.innerHTML = node.text.map(p => `<p>${p}</p>`).join('');
+  
+  // 2. Imagem (Pollinations AI)
+  els.img.classList.remove('loaded');
+  // Seed aleatório para garantir variação leve, mas consistente
+  const seed = Math.floor(Math.random() * 9999);
+  const prompt = encodeURIComponent(node.imgPrompt + ' cinematic, 8k, dark ambient, highly detailed, horror style');
+  els.img.src = `https://image.pollinations.ai/prompt/${prompt}?width=800&height=600&nologo=true&seed=${seed}`;
+  els.img.onload = () => els.img.classList.add('loaded');
+
+  // 3. Escolhas
+  els.choices.innerHTML = '';
+  if (node.choices) {
+    node.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-choice';
+      
+      let content = `<span>${choice.label}</span>`;
+      let locked = false;
+
+      // Checar Item Requerido
+      if (choice.itemReq && !STATE.inventory.includes(choice.itemReq)) {
+        locked = true;
+        content += `<span class="choice-req">🔒 REQUER: ${choice.itemReq}</span>`;
+      }
+      
+      // Checar HP Requerido
+      if (choice.reqHP && STATE.hp < choice.reqHP) {
+        locked = true;
+        content += `<span class="choice-req">🔒 REQUER: ${choice.reqHP}% INTEGRIDADE</span>`;
+      }
+
+      // Mostrar Custo de HP
+      if (choice.cost > 0 && !locked) {
+        content += `<span class="choice-cost"⚠️ RISCO: -${choice.cost}% HP</span>`;
+      }
+      
+      // Mostrar Bônus de Cura
+      if (choice.cost < 0 && !locked) {
+        content += `<span class="choice-cost" style="color:var(--accent)">✚ RECUPERA ENERGIA</span>`;
+      }
+
+      btn.innerHTML = content;
+
+      if (locked) {
+        btn.disabled = true;
+      } else {
+        btn.onclick = () => makeChoice(choice);
+        // Feedback sonoro no hover
+        btn.onmouseenter = () => playHoverSound();
+      }
+      els.choices.appendChild(btn);
+    });
+  }
+
+  // 4. Leitura Automática (Se ativada)
+  if (STATE.settings.tts) {
+    speak(node.title + ". " + node.text.join(" "));
+  }
+  
+  els.feedback.innerText = '';
+  
+  // Scroll topo
+  document.getElementById('stage').scrollTop = 0;
+}
+
+// Processar Escolha
+function makeChoice(choice) {
+  // Aplicar Custo/Cura
+  if (choice.cost) {
+    const oldHp = STATE.hp;
+    STATE.hp -= choice.cost;
+    if (STATE.hp > 100) STATE.hp = 100;
+    
+    if (STATE.hp < oldHp) flashFeedback(`ALERTA: INTEGRIDADE PERDIDA (-${choice.cost}%)`);
+    if (STATE.hp > oldHp) flashFeedback(`SISTEMA: DADOS REPARADOS (+${Math.abs(choice.cost)}%)`);
+  }
+
+  // Adicionar Item
+  if (choice.item) {
+    if (!STATE.inventory.includes(choice.item)) {
+      STATE.inventory.push(choice.item);
+      flashFeedback(`INVENTÁRIO ATUALIZADO: [${choice.item}]`);
+    }
+  }
+
+  updateHUD();
+
+  // Game Over por HP
+  if (STATE.hp <= 0) {
+    goTo('gameover_recusa'); 
+    return;
+  }
+
+  goTo(choice.target);
+}
+
+// Atualizar Sidebar
+function updateHUD() {
+  els.hpVal.innerText = STATE.hp + '%';
+  els.hpBar.style.width = STATE.hp + '%';
+  
+  if(STATE.hp < 30) els.hpBar.classList.add('danger');
+  else els.hpBar.classList.remove('danger');
+
+  if (STATE.inventory.length > 0) {
+    els.invList.innerHTML = STATE.inventory.map(i => `• ${i}`).join('<br>');
+    els.invList.style.color = 'var(--accent)';
+  } else {
+    els.invList.innerText = "Nenhum dado coletado.";
+    els.invList.style.color = '#aaa';
+  }
+}
+
+function addToLog(title) {
+  const div = document.createElement('div');
+  div.className = 'log-item active';
+  div.innerText = title.replace(/I+|V|VI - /g, ''); // Limpa números romanos para o log ficar limpo
+  
+  document.querySelectorAll('.log-item').forEach(d => d.classList.remove('active'));
+  els.log.prepend(div);
+}
+
+function renderLog() { els.log.innerHTML = ''; }
+
+function flashFeedback(msg) {
+  els.feedback.innerText = msg;
+  setTimeout(() => els.feedback.innerText = '', 4000);
+}
+
+/* ----------------------------------------------------------------
+   ACESSIBILIDADE E UTILITÁRIOS
+   ---------------------------------------------------------------- */
+const synth = window.speechSynthesis;
+
+function toggleContrast() { document.body.classList.toggle('hc'); }
+function toggleDyslexic() { document.querySelector('.story-text').classList.toggle('dyslexic'); }
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+function changeSize(delta) {
+  STATE.settings.fontSize += delta;
+  if (STATE.settings.fontSize < 12) STATE.settings.fontSize = 12;
+  if (STATE.settings.fontSize > 24) STATE.settings.fontSize = 24;
+  document.documentElement.style.setProperty('--font-size-base', STATE.settings.fontSize + 'px');
+}
+
+function toggleTTS() {
+  STATE.settings.tts = !STATE.settings.tts;
+  els.ttsBtn.innerText = STATE.settings.tts ? "Voz: ON" : "Voz: OFF";
+  if (!STATE.settings.tts) synth.cancel();
+}
+
+function speak(text) {
+  if (synth.speaking) synth.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'pt-BR';
+  utter.rate = 1.0;
+  synth.speak(utter);
+}
+
+// Efeito sonoro simples (freq)
+function playHoverSound() {
+  // Criar contexto de áudio apenas se o usuário interagiu (boa prática web)
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if(!AudioContext) return;
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 150;
+    gain.gain.value = 0.05;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.05);
+  } catch(e) {}
+}
+
+// Iniciar
+window.onload = init;
+</script>
+</body>
+</html>
